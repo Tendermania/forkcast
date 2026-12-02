@@ -301,5 +301,72 @@
     return grams > 0 ? (price / grams) * 100 : 0;
   }
 
-  return { DB, TARGETS, match, toGrams, parseQty, analyze, healthScore, sumLog, assessDay, recommendNext, similar, groceryList, parseFreeText, pricePer100g, norm };
+
+  // ---------- health profile ----------
+  const ACTIVITY = { sedentary: 1.2, light: 1.375, moderate: 1.55, high: 1.725 };
+  /** Personal daily targets (Mifflin-St Jeor estimate + simple condition tweaks). Not medical advice. */
+  function targetsFromProfile(p) {
+    p = p || {}; const cond = p.conditions || []; const t = Object.assign({}, TARGETS);
+    if (p.age && p.height && p.weight) {
+      const sexAdj = p.sex === 'male' ? 5 : p.sex === 'female' ? -161 : -78;
+      const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + sexAdj;
+      let kcal = bmr * (ACTIVITY[p.activity] || 1.375);
+      if (p.goal === 'lose') kcal -= 500; else if (p.goal === 'gain') kcal += 300;
+      t.kcal = Math.max(p.sex === 'male' ? 1500 : 1200, Math.round(kcal / 50) * 50);
+      const perKg = p.goal === 'lose' ? 1.6 : p.goal === 'gain' ? 1.8 : (p.activity === 'high' || p.activity === 'moderate') ? 1.3 : 1.0;
+      t.p = Math.round(Math.min(perKg * p.weight, t.kcal * 0.35 / 4));
+    }
+    if (p.kcalOverride > 0) t.kcal = Math.round(p.kcalOverride);
+    if (p.proteinOverride > 0) t.p = Math.round(p.proteinOverride);
+    t.f = Math.round(t.kcal * 0.3 / 9);
+    t.c = Math.max(0, Math.round((t.kcal - t.p * 4 - t.f * 9) / 4));
+    t.fib = Math.round(14 * t.kcal / 1000);
+    t.sug = Math.round(t.kcal * (cond.includes('diabetes') ? 0.07 : 0.10) / 4);
+    t.sat = Math.round(t.kcal * (cond.includes('cholesterol') ? 0.07 : 0.10) / 9);
+    t.na = cond.includes('hypertension') ? 1500 : 2300;
+    return t;
+  }
+
+  const ALLERGENS = {
+    peanut: { words: ['peanut'] },
+    'tree nut': { words: ['almond', 'walnut', 'cashew', 'pecan', 'pistachio', 'hazelnut', 'macadamia'] },
+    dairy: { words: ['milk', 'cheese', 'butter', 'cream', 'yogurt', 'yoghurt', 'ghee', 'paneer', 'mascarpone', 'ricotta', 'parmesan', 'mozzarella', 'feta', 'cheddar', 'gruyere', 'halloumi'], skip: /coconut|almond|oat|soy|rice|peanut butter|butternut|butter bean|cocoa butter/ },
+    gluten: { words: ['flour', 'bread', 'pasta', 'spaghetti', 'penne', 'macaroni', 'noodle', 'couscous', 'pastry', 'filo', 'phyllo', 'tortilla', 'pita', 'naan', 'bun', 'breadcrumb', 'baguette', 'croissant', 'toast', 'crouton', 'semolina', 'lasagne', 'orzo', 'beer', 'seitan', 'soy sauce', 'biscuit', 'cake', 'ladyfinger'], skip: /\b(corn|rice|gluten[- ]?free)\b/ },
+    egg: { words: ['egg', 'mayonnaise', 'mayo'], skip: /eggplant/ },
+    shellfish: { words: ['shrimp', 'prawn', 'crab', 'lobster', 'mussel', 'clam', 'scallop', 'squid', 'oyster'] },
+    fish: { words: ['salmon', 'cod', 'haddock', 'tuna', 'mackerel', 'sea bass', 'trout', 'anchov', 'sardine', 'fish'] },
+    soy: { words: ['soy', 'tofu', 'tempeh', 'miso', 'edamame'] },
+    sesame: { words: ['sesame', 'tahini'] },
+  };
+
+  /** Ingredients in a recipe that clash with the profile's allergies or avoid list. */
+  function conflicts(recipe, p) {
+    if (!p) return [];
+    const out = [];
+    const avoid = String(p.avoid || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    for (const ing of recipe.ingredients || []) {
+      const n = ' ' + norm(ing.name) + ' ';
+      for (const al of p.allergies || []) {
+        const def = ALLERGENS[al]; if (!def) continue;
+        if (def.skip && def.skip.test(n)) continue;
+        if (def.words.some((w) => n.includes(w))) { out.push({ ingredient: ing.name, reason: al }); break; }
+      }
+      for (const a of avoid) if (n.includes(a)) out.push({ ingredient: ing.name, reason: 'avoid: ' + a });
+    }
+    return out;
+  }
+
+  /** Short cautions/tips about a meal, given the person's goals and conditions. */
+  function profileNotes(a, p, t) {
+    if (!p) return [];
+    const cond = p.conditions || [], n = [];
+    if (cond.includes('hypertension') && a.per.na > t.na * 0.4) n.push(`High sodium for your ${t.na} mg goal`);
+    if (cond.includes('diabetes') && (a.per.sug > t.sug * 0.4 || a.per.c > t.c * 0.4)) n.push('Carb/sugar heavy – pair with protein or fiber, or take a smaller portion');
+    if (cond.includes('cholesterol') && a.per.sat > t.sat * 0.4) n.push('High in saturated fat for your goal');
+    if (p.goal === 'lose' && a.per.kcal > t.kcal * 0.45) n.push('Big meal for your calorie goal');
+    if (p.goal === 'gain' && a.per.kcal < t.kcal * 0.2 && a.per.p < 15) n.push('Light – you may want a bigger portion or a side');
+    return n;
+  }
+
+  return { targetsFromProfile, conflicts, profileNotes, ALLERGENS, DB, TARGETS, match, toGrams, parseQty, analyze, healthScore, sumLog, assessDay, recommendNext, similar, groceryList, parseFreeText, pricePer100g, norm };
 });

@@ -9,20 +9,22 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">🍴</span> Forkcast</div>
+  <div class="brand" id="brand"></div>
   <nav id="tabs" role="tablist">
     <button data-tab="find" class="on">Find recipes</button>
     <button data-tab="like">Like my past meals</button>
     <button data-tab="balance">Nutrition <span id="badge-log" class="pill"></span></button>
     <button data-tab="plan">Plan & budget <span id="badge-plan" class="pill"></span></button>
     <button data-tab="deals">Deals</button>
+    <button data-tab="me">My health</button>
   </nav>
 </header>
 <main id="view" aria-live="polite"></main>
 <div id="modal" class="modal" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" hidden></div>
-<footer>Nutrition and cost figures are rough estimates from a small ingredient table – not medical or dietary advice. Online recipes via <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
+<footer>Nutrition and cost figures are rough estimates from a small ingredient table – not medical or dietary advice. Always follow your clinician's guidance for health conditions. Online recipes via <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>.</footer>
 <script src="nutrition.js"></script>
+<script src="art.js"></script>
 <script src="recipes-data.js"></script>
 <script src="api.js"></script>
 <script src="app.js"></script>

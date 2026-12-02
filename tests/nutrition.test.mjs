@@ -53,4 +53,21 @@ t('grocery list aggregates and free text parses', () => {
   const a = N.analyze({ ingredients: items, servings: 1 });
   assert(a.per.kcal > 300 && a.per.kcal < 800, a.per.kcal);
 });
+t('profile targets', () => {
+  const base = N.targetsFromProfile({ age: 30, sex: 'female', height: 165, weight: 65, activity: 'light', goal: 'maintain' });
+  assert(base.kcal >= 1850 && base.kcal <= 1950, base.kcal);
+  const lose = N.targetsFromProfile({ age: 30, sex: 'female', height: 165, weight: 65, activity: 'light', goal: 'lose' });
+  assert(lose.kcal < base.kcal && lose.p > base.p);
+  const hbp = N.targetsFromProfile({ conditions: ['hypertension', 'diabetes'] });
+  assert.strictEqual(hbp.na, 1500); assert(hbp.sug < 50);
+  assert.strictEqual(N.targetsFromProfile({ kcalOverride: 2500 }).kcal, 2500);
+});
+t('allergy conflicts', () => {
+  const find = (id) => R.find((r) => r.id === id);
+  assert(N.conflicts(find('b-pad-thai'), { allergies: ['peanut'] }).length > 0);
+  assert(N.conflicts(find('b-ratatouille'), { allergies: ['egg', 'dairy', 'gluten'] }).filter((c) => /egg/.test(c.reason)).length === 0, 'eggplant is not egg');
+  assert(N.conflicts(find('b-beef-tacos'), { allergies: ['gluten'] }).length === 0, 'corn tortillas are gluten-free');
+  assert(N.conflicts(find('b-margherita-pizza'), { allergies: ['dairy'] }).length > 0);
+  assert(N.conflicts(find('b-greek-salad'), { avoid: 'olives, cilantro' }).length > 0);
+});
 console.log(n + ' tests passed');

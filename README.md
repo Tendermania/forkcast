@@ -7,6 +7,7 @@ A local-first food assistant. It runs on your own computer: a small Node server 
   "ingredients I have". Searches 48 built-in recipes plus thousands online from [TheMealDB](https://www.themealdb.com)
   (built-in only when offline).
 - **Like my past meals**: meals you log or favourite drive suggestions by shared ingredients, cuisine and meal type.
+- **My health**: enter age, size, activity, goal, diet, allergies, conditions (diabetes, blood pressure, cholesterol) and foods to avoid. Calorie, protein, sodium, sugar and saturated-fat targets adapt, allergen recipes are hidden, and meals get personal warnings. Estimates only, not medical advice.
 - **Nutrition**: rough calories, protein, fiber, saturated fat, sodium, sugar and veg/fruit per serving, a 0–100 balance
   score, your day against targets, and the next meal that fills the gaps. Quick-log text like `2 eggs, 1 slice toast, 1 banana`.
 - **Plan & budget**: meal plan, budget, grocery list with costs, pantry check-offs, your own prices, cheaper swaps.
@@ -47,7 +48,7 @@ Then open http://localhost:5318 (it opens by itself). To use another port: `PORT
 server.js          local HTTP server + state API (no framework)
 lib/store.js       JSON file store in data/
 lib/paths.js       app folder, and embedded files inside the .exe
-public/            the UI: index.html, app.js, styles.css, nutrition.js (engine), api.js, recipes-data.js
+public/            the UI: index.html, app.js, styles.css, art.js (SVG art), nutrition.js (engine), api.js, recipes-data.js
 scripts/           build-exe.sh (+ strip-signature.py)
 tests/             engine tests
 ```
