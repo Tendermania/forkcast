@@ -1,6 +1,9 @@
-const assert = require('assert');
-const N = require('../js/nutrition.js');
-global.window = {}; require('../js/recipes-data.js'); const R = global.window.BUILTIN_RECIPES;
+import assert from 'node:assert';
+import fs from 'node:fs';
+// public/*.js are plain browser scripts, so load them without a module system
+const load = (f, args, vals) => new Function(...args, fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'))(...vals);
+const mod = { exports: {} }; load('nutrition.js', ['module'], [mod]); const N = mod.exports;
+const win = {}; load('recipes-data.js', ['window'], [win]); const R = win.BUILTIN_RECIPES;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('measure parsing', () => {

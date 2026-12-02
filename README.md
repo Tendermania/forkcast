@@ -1,30 +1,53 @@
-# 🍴 Forkcast
+# Forkcast
 
-A single-page food companion: **find recipes by filters, budget your groceries, hunt deals, and balance your nutrition.** No build step, no backend, no API keys – open `index.html` (or serve the folder).
+A local-first food assistant. It runs on your own computer: a small Node server plus a browser UI.
 
-## Features
-| Tab | What it does |
-|---|---|
-| **Find recipes** | Filter by meal type (appetizer, breakfast, lunch, dinner, side, dessert), cuisine (Italian, Greek, Thai…), diet/goal (vegetarian, vegan, high-protein, high-fiber, low-sodium), max calories, max $/serving, min health score, and "ingredients I have". Searches 48 built-in recipes **plus** thousands online via [TheMealDB](https://www.themealdb.com) (falls back to built-in when offline). |
-| **Like my past meals** | Logged meals and ♡ favourites drive recommendations by ingredient overlap, cuisine and meal type ("Because you had…"). Can pull extra candidates from the online API. |
-| **Nutrition** | Estimates calories, protein, fiber, sat. fat, sodium, sugar and veg/fruit per serving, gives each meal a 0–100 balance score, tracks your day against targets, and **suggests the next meal that fills the gaps**. Quick-log free text like `2 eggs, 1 slice toast, 1 banana`. |
-| **Plan & budget** | Build a meal plan, set a budget, get an aggregated grocery list with per-item cost, tick pantry items, set your own prices, see cheaper swaps when over budget. |
-| **Deals** | One-click searches for every list item at Walmart, Target, Amazon Fresh, Instacart, Kroger, Aldi, Flipp; nearby stores/weekly ads by ZIP or location; a **deal log** whose prices flow into recipe costs and your budget. |
+- **Find recipes**: filter by meal type (appetizer, breakfast, lunch, dinner, side, dessert), cuisine (Italian, Greek, Thai…),
+  diet/goal (vegetarian, vegan, high-protein, high-fiber, low-sodium), calories, cost per serving, health score, and
+  "ingredients I have". Searches 48 built-in recipes plus thousands online from [TheMealDB](https://www.themealdb.com)
+  (built-in only when offline).
+- **Like my past meals**: meals you log or favourite drive suggestions by shared ingredients, cuisine and meal type.
+- **Nutrition**: rough calories, protein, fiber, saturated fat, sodium, sugar and veg/fruit per serving, a 0–100 balance
+  score, your day against targets, and the next meal that fills the gaps. Quick-log text like `2 eggs, 1 slice toast, 1 banana`.
+- **Plan & budget**: meal plan, budget, grocery list with costs, pantry check-offs, your own prices, cheaper swaps.
+- **Deals**: one-click searches at Walmart, Target, Amazon Fresh, Instacart, Kroger, Aldi and Flipp, nearby stores and
+  weekly ads by ZIP or location, and a deal log whose prices feed your recipe costs and budget.
 
-## Run
+Nutrition and prices are **estimates** from a small ingredient table (`public/nutrition.js`), not dietary advice.
+There is no free universal grocery-deals feed, so Forkcast links out and lets you log deals rather than invent prices.
+
+## Single-file Windows app
+Run `scripts/build-exe.sh` to build `dist/Forkcast.exe`: one file with the app and its pages inside. Double-click it;
+your browser opens. Your data is saved in a `data` folder next to the `.exe`. (`TARGET=linux scripts/build-exe.sh` builds a Linux binary for testing.)
+
+## Setup
+You need [Node.js](https://nodejs.org) 20 or newer. There are no dependencies to install.
+
 ```bash
-python3 -m http.server 8000   # then open http://localhost:8000
-node tests/nutrition.test.js  # engine tests
+git clone https://github.com/Tendermania/forkcast.git
 ```
-Data (log, plan, favourites, deals, budget) is stored in your browser's `localStorage`.
 
-## Honest limitations
-- **Nutrition & prices are rough estimates** from a ~50-row ingredient table (`js/nutrition.js`) and generic US prices. Not medical or dietary advice. Recipes show how many ingredients were recognised.
-- **Deals:** there is no free, universal grocery-deals API, so Forkcast links out to retailers/flyers and lets you log deals you find rather than inventing data. A real store-price integration (Kroger/Instacart partner APIs) would be the next step.
-- Online recipes carry no time/servings data; servings default to 4.
+```bash
+cd forkcast
+```
 
-## Layout
-`js/nutrition.js` engine (tested) · `js/api.js` TheMealDB client · `js/recipes-data.js` built-in recipes · `js/app.js` UI · `css/style.css`
+```bash
+npm start
+```
 
-## Ideas next
-Store-specific price APIs, allergen filters, editable daily targets, GitHub Pages deploy, recipe import by URL.
+Then open http://localhost:5318 (it opens by itself). To use another port: `PORT=8080 npm start`. Run the tests with `npm test`.
+
+## Privacy
+- Everything you enter is saved as JSON in `data/state.json` (in `.gitignore`).
+- The server only listens on `127.0.0.1` and rejects requests from other websites.
+- The only outside calls are to TheMealDB from your browser when you search online.
+
+## Project layout
+```
+server.js          local HTTP server + state API (no framework)
+lib/store.js       JSON file store in data/
+lib/paths.js       app folder, and embedded files inside the .exe
+public/            the UI: index.html, app.js, styles.css, nutrition.js (engine), api.js, recipes-data.js
+scripts/           build-exe.sh (+ strip-signature.py)
+tests/             engine tests
+```

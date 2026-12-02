@@ -1,5 +1,5 @@
 /* Forkcast UI. Vanilla JS, state in localStorage. */
-(function () {
+(async function () {
   'use strict';
   const N = window.Nutri, API = window.MealAPI;
   const $ = (s, el) => (el || document).querySelector(s);
@@ -14,8 +14,19 @@
   const KEY = 'forkcast.v1';
   const DEFAULTS = { log: [], favs: [], plan: [], budget: 100, deals: [], zip: '', pantry: {}, prices: {}, saved: {}, targets: null };
   let S = Object.assign({}, DEFAULTS);
-  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full / blocked */ } updateBadges(); };
+  // When run through the Forkcast app/server, state lives in data/state.json next to it; opened as a plain
+  // file (no server), it falls back to this browser's localStorage.
+  let remote = false, remoteTimer;
+  try {
+    const r = await fetch('/api/state'); const j = r.ok ? await r.json() : null;
+    if (j) { remote = true; Object.assign(S, j); }
+  } catch (e) { /* no server */ }
+  if (!remote || !Object.keys(S).some((k) => S[k] && S[k].length)) { try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } }
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full / blocked */ }
+    if (remote) { clearTimeout(remoteTimer); remoteTimer = setTimeout(() => fetch('/api/state', { method: 'PUT', body: JSON.stringify(S) }).catch(() => toast('Could not save to disk')), 300); }
+    updateBadges();
+  };
   const TARGETS = Object.assign({}, N.TARGETS, S.targets || {});
 
   // ---------- recipe registry ----------
